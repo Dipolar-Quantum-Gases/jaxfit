@@ -1,0 +1,187 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Run weekly on Sundays at 3 AM UTC
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAX_ENABLE_X64: "1"
+
+jobs:
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run Bandit security scan
+        run: |
+          uvx bandit -r nlsq/ \
+            -c pyproject.toml \
+            -f json \
+            -o bandit-report.json \
+            -ll || true
+          uvx bandit -r nlsq/ -c pyproject.toml -ll
+
+      - name: Check dependency vulnerabilities
+        run: |
+          uv export --no-dev --format requirements-txt > /tmp/requirements.txt
+          uvx pip-audit -r /tmp/requirements.txt \
+            --ignore-vuln CVE-2025-53000 \
+            --ignore-vuln CVE-2026-0994
+        continue-on-error: true
+
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: bandit-report.json
+          retention-days: 30
+
+  type-check:
+    name: Type Checking
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run mypy
+        run: |
+          uv run mypy nlsq/ \
+            --config-file=pyproject.toml \
+            --show-error-codes \
+            --pretty
+
+  complexity:
+    name: Complexity Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Check cyclomatic complexity
+        run: |
+          uv run ruff check nlsq/ --select=C901 --output-format=github
+
+      - name: Check code complexity metrics
+        run: |
+          uvx radon cc nlsq/ -a -nb
+          uvx radon mi nlsq/ -nb
+
+  coverage:
+    name: Test Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Cache Qt system packages
+        uses: actions/cache@v4
+        with:
+          path: ~/qt-debs
+          key: qt-debs-${{ runner.arch }}-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ hashFiles('.github/scripts/install-qt-libs.sh') }}
+          restore-keys: qt-debs-${{ runner.arch }}-${{ env.ImageOS }}-
+
+      - name: Install Qt system dependencies
+        run: .github/scripts/install-qt-libs.sh
+
+      - name: Install dependencies
+        run: uv sync --group bench
+
+      - name: Run tests with coverage
+        run: |
+          uv run pytest tests/ \
+            --cov=nlsq \
+            --cov-report=xml \
+            --cov-report=html \
+            --cov-report=term-missing \
+            -n 2 \
+            --timeout=300 --timeout-method=thread \
+            -m "not slow and not serial"
+        continue-on-error: true
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
+          flags: quality
+          fail_ci_if_error: false
+
+      - name: Upload coverage HTML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: htmlcov/
+          retention-days: 30
+
+  summary:
+    name: Quality Summary
+    runs-on: ubuntu-latest
+    needs: [security, type-check, complexity, coverage]
+    if: always()
+    steps:
+      - name: Generate summary
+        run: |
+          echo "## Code Quality Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Security Scan:** ${{ needs.security.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Type Checking:** ${{ needs.type-check.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Complexity:** ${{ needs.complexity.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Test Coverage:** ${{ needs.coverage.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "_Quality checks complete. See artifacts for detailed reports._" >> $GITHUB_STEP_SUMMARY

@@ -1,18 +1,16 @@
-# should match root/requirements.txt, except for adding these lines for Sphinx
-# used by readthedocs.org to build the docs, which involves importing modules for autodoc
+# Documentation dependencies for local development
+#
+# Sphinx and friends are floors copied from the `dev` dependency group in
+# pyproject.toml. `.[gui]` is needed because autodoc imports nlsq.gui_qt and the
+# docs build uses fail_on_warning (PySide6 must be importable).
+#
+# Local documentation build:
+#   pip install -r docs/requirements.txt
 
-nbsphinx
-ipython<=8.6.0
-ipykernel
-
-Sphinx
-sphinx-rtd-theme
-
-#for jupyter notebook pages
-
-
-numpy
-matplotlib
-scipy
-jaxlib>=0.3.20
-JAX>=0.3.20
+sphinx>=9.0.0
+furo>=2025.0.0
+sphinx-copybutton>=0.5.2
+sphinx-autodoc-typehints>=3.5.0
+sphinx-design>=0.6.0
+myst-parser>=5.0.0
+-e .[gui]

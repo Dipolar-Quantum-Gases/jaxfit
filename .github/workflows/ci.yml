@@ -1,0 +1,212 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAX_ENABLE_X64: "1"
+  PYTHONDONTWRITEBYTECODE: 1
+  PYTHONUNBUFFERED: 1
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # Must run before `uv sync`, which would re-lock a stale uv.lock
+      - name: Check lockfile is current
+        run: uv lock --check
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Check formatting
+        run: uv run ruff format --check nlsq/ tests/
+
+      - name: Lint code
+        run: uv run ruff check nlsq/ tests/ --output-format=github
+
+  type-check:
+    name: Type Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run mypy
+        run: uv run mypy nlsq/ --show-error-codes
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.12", "3.13", "3.14"]
+        # macOS arm64 runners are capacity-limited: a job that waits too long is
+        # cancelled with "not acquired by Runner" before any step runs, which fails
+        # the whole run and skips the Build job. On pull requests run macOS only on
+        # Python 3.13; main and manual runs keep the full matrix.
+        exclude: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"macos-latest","python-version":"3.12"},{"os":"macos-latest","python-version":"3.14"}]' || '[]') }}
+    env:
+      # Limit pytest-xdist workers on ubuntu to prevent OOM (JAX per-worker memory
+      # exceeds runner RAM with auto workers). macOS/Windows use auto.
+      PYTEST_XDIST_WORKERS: ${{ matrix.os == 'ubuntu-latest' && '2' || 'auto' }}
+      # ubuntu-latest runners have no X server; without this, Qt's default
+      # "xcb" platform plugin aborts (SIGABRT) the instant a QApplication is
+      # created in the serial GUI test suite. macOS (cocoa) and Windows
+      # (windows) platform plugins don't need this.
+      QT_QPA_PLATFORM: ${{ matrix.os == 'ubuntu-latest' && 'offscreen' || '' }}
+      # Override pyproject.toml addopts (-q conflicts with -v, hiding CI failures).
+      PYTEST_ADDOPTS: "-ra --strict-markers --strict-config --durations=10"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cache Qt system packages (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: ~/qt-debs
+          key: qt-debs-${{ runner.arch }}-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ hashFiles('.github/scripts/install-qt-libs.sh') }}
+          restore-keys: qt-debs-${{ runner.arch }}-${{ env.ImageOS }}-
+
+      - name: Install Qt system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: .github/scripts/install-qt-libs.sh
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --group bench
+
+      - name: Verify JAX installation
+        run: |
+          uv run python -c "import jax; print(f'JAX version: {jax.__version__}'); print(f'JAX devices: {jax.devices()}')"
+
+      - name: Run unit tests
+        run: |
+          uv run pytest tests/ \
+            -v \
+            -n "$PYTEST_XDIST_WORKERS" \
+            -o "addopts=$PYTEST_ADDOPTS" \
+            --tb=short \
+            --maxfail=10 \
+            --timeout=300 --timeout-method=thread \
+            -m "not slow and not serial" \
+            --cov=nlsq \
+            --cov-report=xml \
+            --cov-report=term
+
+      - name: Run serial tests
+        run: |
+          uv run pytest tests/ \
+            -v \
+            -o "addopts=$PYTEST_ADDOPTS" \
+            --tb=short \
+            --timeout=300 --timeout-method=thread \
+            -m "serial and not slow" \
+          || {
+            echo "::warning::Serial tests failed on first attempt, retrying..."
+            sleep 2
+            uv run pytest tests/ \
+              -v \
+              -o "addopts=$PYTEST_ADDOPTS" \
+              --tb=short \
+              --timeout=300 --timeout-method=thread \
+              -m "serial and not slow"
+          }
+
+      - name: Upload coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
+          flags: unittests
+          fail_ci_if_error: false
+
+  build:
+    name: Build Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [lint, type-check, test]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Build package
+        run: uv build
+
+      - name: Check package
+        run: uvx twine check dist/*
+
+      - name: Test core-only installation from wheel
+        env:
+          MPLBACKEND: Agg
+        run: |
+          uv venv .venv-test
+          VIRTUAL_ENV=.venv-test uv pip install dist/*.whl
+          # Call the venv interpreter directly: `uv run` ignores VIRTUAL_ENV
+          # and would test the dev environment instead of the wheel.
+          .venv-test/bin/python scripts/check_core_install.py
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ github.sha }}
+          path: dist/
+          retention-days: 7

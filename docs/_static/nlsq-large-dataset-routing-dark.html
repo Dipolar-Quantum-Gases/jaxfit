@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How curve_fit_large() picks an engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;   /* deep warm charcoal */
+      --color-ink:     #f5f5f5;   /* warm off-white */
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Routing · NLSQ</p>
+    <h1>How curve_fit_large() picks an engine</h1>
+
+    <!-- Replace nlsq-large-dataset-routing-dark with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 736" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nlsq-large-dataset-routing-dark-title nlsq-large-dataset-routing-dark-desc">
+        <title id="nlsq-large-dataset-routing-dark-title">How curve_fit_large() picks an engine</title>
+        <desc id="nlsq-large-dataset-routing-dark-desc">Routing in curve_fit_large: below size_threshold it fits in memory, at or above it runs exact streaming LM by default, and Chunked or Hybrid strategies run on request.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment and add <rect fill="url(#dots)"/> after the paper rect to enable. -->
+          <!--
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(245,245,245,0.08)"/>
+          </pattern>
+          -->
+        </defs>
+
+        <rect width="100%" height="100%" fill="#2d3142"/>
+
+        <path d="M 216,316 H 260 Q 268,316 268,308 V 150 Q 268,142 276,142 H 400" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 216,332 H 284 Q 292,332 292,324 V 282 Q 292,274 300,274 H 400" fill="none" stroke="#f08a59" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 216,348 H 284 Q 292,348 292,356 V 398 Q 292,406 300,406 H 400" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 216,364 H 260 Q 268,364 268,372 V 530 Q 268,538 276,538 H 400" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 680,274 H 708 Q 716,274 716,282 V 384 Q 716,392 724,392 H 760" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 680,538 H 716 Q 724,538 724,530 V 428 Q 724,420 732,420 H 760" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 540.0,316 L 540.0,364" fill="none" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="302.5" y="120" width="71" height="14" rx="2" fill="#2d3142"/><text x="338.0" y="130" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">&lt; THRESHOLD</text>
+<rect x="314.5" y="252" width="71" height="14" rx="2" fill="#2d3142"/><text x="350.0" y="262" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">≥ THRESHOLD</text>
+<rect x="325.0" y="384" width="50" height="14" rx="2" fill="#2d3142"/><text x="350.0" y="394" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHUNKED</text>
+<rect x="316.0" y="516" width="44" height="14" rx="2" fill="#2d3142"/><text x="338.0" y="526" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HYBRID</text>
+<rect x="548.0" y="333" width="55" height="14" rx="2" fill="#2d3142"/><text x="575.5" y="343" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">FALLBACK</text>
+<rect x="36" y="298" width="180" height="84" rx="6" fill="#2d3142"/>
+<rect x="36" y="298" width="180" height="84" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+<rect x="44" y="304" width="37" height="12" rx="2" fill="transparent" stroke="#949eb2" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="62.5" y="313" fill="#949eb2" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY</text>
+<text x="126.0" y="338" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">curve_fit_large()</text>
+<text x="126.0" y="356" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">streaming/large_fit.py</text>
+<text x="126.0" y="370" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">strategy = Auto</text>
+<rect x="400" y="100" width="280" height="84" rx="6" fill="#2d3142"/>
+<rect x="400" y="100" width="280" height="84" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="408" y="106" width="37" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="426.5" y="115" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SMALL</text>
+<text x="540.0" y="140" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">In-memory fit</text>
+<text x="540.0" y="158" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">size &lt; size_threshold</text>
+<text x="540.0" y="172" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">curve_fit() · core TRF pipeline</text>
+<rect x="400" y="232" width="280" height="84" rx="6" fill="#2d3142"/>
+<rect x="400" y="232" width="280" height="84" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1"/>
+<rect x="408" y="238" width="37" height="12" rx="2" fill="transparent" stroke="#f08a59" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="426.5" y="247" fill="#f08a59" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXACT</text>
+<text x="540.0" y="272" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Exact streaming LM</text>
+<text x="540.0" y="290" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">exact_lm.py · J^T J, J^T r per chunk</text>
+<text x="540.0" y="304" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pcov: normal eq. or one TSQR pass</text>
+<rect x="400" y="364" width="280" height="84" rx="6" fill="#2d3142"/>
+<rect x="400" y="364" width="280" height="84" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="408" y="370" width="37" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="426.5" y="379" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CHUNK</text>
+<text x="540.0" y="404" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Chunked GLS</text>
+<text x="540.0" y="422" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">large_dataset.py · Chunked()</text>
+<text x="540.0" y="436" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">not full-batch for nonlinear models</text>
+<rect x="400" y="496" width="280" height="84" rx="6" fill="#2d3142"/>
+<rect x="400" y="496" width="280" height="84" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="408" y="502" width="42" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="429.0" y="511" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HYBRID</text>
+<text x="540.0" y="536" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Hybrid streaming (opt-in)</text>
+<text x="540.0" y="554" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">adaptive_hybrid.py · phases/</text>
+<text x="540.0" y="568" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">L-BFGS warmup → Gauss-Newton</text>
+<rect x="760" y="364" width="164" height="84" rx="6" fill="#2d3142"/>
+<rect x="760" y="364" width="164" height="84" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+<rect x="768" y="370" width="42" height="12" rx="2" fill="transparent" stroke="#bfc0c0" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="789.0" y="379" fill="#bfc0c0" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SHARED</text>
+<text x="842.0" y="404" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">NormalEquations</text>
+<text x="842.0" y="422" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">normal_equations.py</text>
+<text x="842.0" y="436" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">run_pass</text>
+<text x="36" y="640" fill="#949eb2" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif">Data errors raise ValueError; engine reasons (non-default method, multistart, extra kwargs) warn and fall back to chunked GLS.</text>
+<line x1="40" y1="676" x2="920" y2="676" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+<text x="40" y="698" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="120" y="689" width="22" height="11" rx="3" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+<text x="150" y="697" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Entry point</text>
+<rect x="237" y="689" width="22" height="11" rx="3" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="267" y="697" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Engine</text>
+<rect x="327" y="689" width="22" height="11" rx="3" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1"/>
+<text x="357" y="697" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Default path</text>
+<rect x="450" y="689" width="22" height="11" rx="3" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+<text x="480" y="697" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Shared kernel</text>
+<line x1="578" y1="694" x2="600" y2="694" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="608" y="697" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Warn + fall back</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

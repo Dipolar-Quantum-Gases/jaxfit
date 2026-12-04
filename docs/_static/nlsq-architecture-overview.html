@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NLSQ system architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · NLSQ</p>
+    <h1>NLSQ system architecture</h1>
+
+    <!-- Replace nlsq-architecture-overview with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nlsq-architecture-overview-title nlsq-architecture-overview-desc">
+        <title id="nlsq-architecture-overview-title">NLSQ system architecture</title>
+        <desc id="nlsq-architecture-overview-desc">Layered architecture of NLSQ: user interfaces call the Python API, entry-point routing selects the core TRF, streaming or global engines, and all of them run on shared support code and the JAX runtime.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment the <pattern> and the second <rect> below if you want the dotted paper look. -->
+          <!--
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          -->
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/> -->
+
+        <path d="M 370,142 L 590,142" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 755,184 L 755,240" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 180,324 L 180,380" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 480,324 L 480,380" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 780,324 L 780,380" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 480,464 L 480,520" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<path d="M 480,604 L 480,660" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="188" y="345" width="71" height="14" rx="2" fill="#f5f5f5"/><text x="223.5" y="355" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AUTO_GLOBAL</text>
+<rect x="488" y="345" width="55" height="14" rx="2" fill="#f5f5f5"/><text x="515.5" y="355" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STANDARD</text>
+<rect x="788" y="345" width="66" height="14" rx="2" fill="#f5f5f5"/><text x="821.0" y="355" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LARGE DATA</text>
+<rect x="488" y="485" width="44" height="14" rx="2" fill="#f5f5f5"/><text x="510.0" y="495" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GUARDS</text>
+<rect x="488" y="625" width="50" height="14" rx="2" fill="#f5f5f5"/><text x="513.0" y="635" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RUNS ON</text>
+<rect x="40" y="100" width="330" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="100" width="330" height="84" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="106" width="22" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="59.0" y="115" fill="#5a6580" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+<text x="205.0" y="140" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CLI · Qt GUI</text>
+<text x="205.0" y="158" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">nlsq fit · batch · info · config · gui</text>
+<text x="205.0" y="172" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5-page PySide6 workflow, pyqtgraph plots</text>
+<rect x="590" y="100" width="330" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="590" y="100" width="330" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="598" y="106" width="27" height="12" rx="2" fill="transparent" stroke="#2d3142" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="611.5" y="115" fill="#2d3142" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="755.0" y="140" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Python API</text>
+<text x="755.0" y="158" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">curve_fit() · fit() · curve_fit_large()</text>
+<text x="755.0" y="172" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SciPy-compatible, JAX autodiff Jacobian</text>
+<rect x="40" y="240" width="880" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="240" width="880" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="48" y="246" width="37" height="12" rx="2" fill="transparent" stroke="#2d3142" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="66.5" y="255" fill="#2d3142" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROUTE</text>
+<text x="480.0" y="280" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Entry-point routing</text>
+<text x="480.0" y="298" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">fit(workflow = auto | auto_global | hpc)   ·   curve_fit_large(strategy = Auto)</text>
+<text x="480.0" y="312" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MemoryBudgetSelector: standard / chunked / streaming</text>
+<rect x="40" y="380" width="280" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="380" width="280" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="48" y="386" width="42" height="12" rx="2" fill="transparent" stroke="#2d3142" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="69.0" y="395" fill="#2d3142" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GLOBAL</text>
+<text x="180.0" y="420" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Global optimization</text>
+<text x="180.0" y="438" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CMA-ES · multi-start · tournament</text>
+<text x="180.0" y="452" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">runs CurveFit per start</text>
+<rect x="340" y="380" width="280" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="340" y="380" width="280" height="84" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="348" y="386" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="364.0" y="395" fill="#bf4520" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+<text x="480.0" y="420" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Core TRF engine</text>
+<text x="480.0" y="438" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">curve_fit → CurveFit → prepare_problem</text>
+<text x="480.0" y="452" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">→ LeastSquares → TRF → pcov</text>
+<rect x="640" y="380" width="280" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="640" y="380" width="280" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="648" y="386" width="42" height="12" rx="2" fill="transparent" stroke="#2d3142" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="669.0" y="395" fill="#2d3142" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STREAM</text>
+<text x="780.0" y="420" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Streaming engines</text>
+<text x="780.0" y="438" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">exact LM (default ≥ size_threshold)</text>
+<text x="780.0" y="452" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chunked GLS · hybrid (opt-in)</text>
+<rect x="40" y="520" width="880" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="520" width="880" height="84" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="48" y="526" width="47" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="71.5" y="535" fill="#4f5d75" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SUPPORT</text>
+<text x="480.0" y="560" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Support and infrastructure</text>
+<text x="480.0" y="578" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">stability · precision · caching · diagnostics</text>
+<text x="480.0" y="592" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">config.py · safe_serialize · model validation</text>
+<rect x="40" y="660" width="880" height="84" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="660" width="880" height="84" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="48" y="666" width="47" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="71.5" y="675" fill="#4f5d75" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RUNTIME</text>
+<text x="480.0" y="700" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">JAX runtime ≥ 0.8.0</text>
+<text x="480.0" y="718" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x64 mandatory · JIT · autodiff</text>
+<text x="480.0" y="732" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CPU / GPU / TPU</text>
+<line x1="40" y1="776" x2="920" y2="776" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="798" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="120" y="789" width="22" height="11" rx="3" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="150" y="797" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Entry point</text>
+<rect x="237" y="789" width="22" height="11" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="267" y="797" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Module layer</text>
+<rect x="360" y="789" width="22" height="11" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="390" y="797" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Focal path</text>
+<rect x="472" y="789" width="22" height="11" rx="3" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="502" y="797" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Support layer</text>
+<rect x="600" y="789" width="22" height="11" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="630" y="797" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Runtime</text>
+<line x1="696" y1="794" x2="718" y2="794" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="726" y="797" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Uses</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

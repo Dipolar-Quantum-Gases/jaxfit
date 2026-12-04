@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How curve_fit() reaches a result</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #2d3142;   /* deep warm charcoal */
+      --color-ink:     #f5f5f5;   /* warm off-white */
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Pipeline · NLSQ</p>
+    <h1>How curve_fit() reaches a result</h1>
+
+    <!-- Replace nlsq-curve-fit-pipeline-dark with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 448" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nlsq-curve-fit-pipeline-dark-title nlsq-curve-fit-pipeline-dark-desc">
+        <title id="nlsq-curve-fit-pipeline-dark-title">How curve_fit() reaches a result</title>
+        <desc id="nlsq-curve-fit-pipeline-dark-desc">The curve_fit pipeline: curve_fit builds a CurveFit, prepare_problem validates inputs, LeastSquares drives the Trust Region Reflective solver over JIT kernels, and covariance produces pcov for the result.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment and add <rect fill="url(#dots)"/> after the paper rect to enable. -->
+          <!--
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(245,245,245,0.08)"/>
+          </pattern>
+          -->
+        </defs>
+
+        <rect width="100%" height="100%" fill="#2d3142"/>
+
+        <path d="M 164,164.0 L 188,164.0" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 316,164.0 L 340,164.0" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 468,164.0 L 492,164.0" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 620,164.0 L 644,164.0" fill="none" stroke="#f08a59" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 772,164.0 L 796,164.0" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 556.0,208 L 556.0,252" fill="none" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<path d="M 708.0,208 L 708.0,252" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 860.0,208 L 860.0,252" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="564.0" y="223" width="44" height="14" rx="2" fill="#2d3142"/><text x="586.0" y="233" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHECKS</text>
+<rect x="716.0" y="223" width="39" height="14" rx="2" fill="#2d3142"/><text x="735.5" y="233" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CALLS</text>
+<rect x="868.0" y="223" width="50" height="14" rx="2" fill="#2d3142"/><text x="893.0" y="233" fill="#949eb2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RETURNS</text>
+<rect x="36" y="120" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="36" y="120" width="128" height="88" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+<rect x="44" y="126" width="27" height="12" rx="2" fill="transparent" stroke="#949eb2" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="57.5" y="135" fill="#949eb2" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="100.0" y="160" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">curve_fit()</text>
+<text x="100.0" y="178" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">minpack.py</text>
+<text x="100.0" y="192" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SciPy-compatible</text>
+<rect x="188" y="120" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="188" y="120" width="128" height="88" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="196" y="126" width="37" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="214.5" y="135" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CLASS</text>
+<text x="252.0" y="160" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CurveFit</text>
+<text x="252.0" y="178" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">minpack.py</text>
+<rect x="340" y="120" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="340" y="120" width="128" height="88" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="348" y="126" width="32" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="364.0" y="135" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PREP</text>
+<text x="404.0" y="160" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">prepare_problem</text>
+<text x="404.0" y="178" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">problem.py</text>
+<text x="404.0" y="192" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sigma, bounds, p0</text>
+<rect x="492" y="120" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="492" y="120" width="128" height="88" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="500" y="126" width="32" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="516.0" y="135" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ORCH</text>
+<text x="556.0" y="160" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">LeastSquares</text>
+<text x="556.0" y="178" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">least_squares.py</text>
+<text x="556.0" y="192" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">orchestrator</text>
+<rect x="644" y="120" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="644" y="120" width="128" height="88" rx="6" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1"/>
+<rect x="652" y="126" width="42" height="12" rx="2" fill="transparent" stroke="#f08a59" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="673.0" y="135" fill="#f08a59" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SOLVER</text>
+<text x="708.0" y="160" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">TRF</text>
+<text x="708.0" y="178" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">trf.py</text>
+<text x="708.0" y="192" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">trust region, SVD</text>
+<rect x="796" y="120" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="796" y="120" width="128" height="88" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="804" y="126" width="32" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="820.0" y="135" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PCOV</text>
+<text x="860.0" y="160" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">covariance</text>
+<text x="860.0" y="178" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">covariance.py</text>
+<text x="860.0" y="192" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pcov via SVD</text>
+<rect x="492" y="252" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="492" y="252" width="128" height="88" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+<rect x="500" y="258" width="37" height="12" rx="2" fill="transparent" stroke="#bfc0c0" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="518.5" y="267" fill="#bfc0c0" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+<text x="556.0" y="292" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Stability guard</text>
+<text x="556.0" y="310" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">stability/guard.py</text>
+<text x="556.0" y="324" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NaN/Inf, cond. no.</text>
+<rect x="644" y="252" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="644" y="252" width="128" height="88" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<rect x="652" y="258" width="27" height="12" rx="2" fill="transparent" stroke="#f5f5f5" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="665.5" y="267" fill="#f5f5f5" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">JIT</text>
+<text x="708.0" y="292" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">JIT kernels</text>
+<text x="708.0" y="310" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">trf_jit.py</text>
+<text x="708.0" y="324" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">gradient, SVD, CG</text>
+<rect x="796" y="252" width="128" height="88" rx="6" fill="#2d3142"/>
+<rect x="796" y="252" width="128" height="88" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+<rect x="804" y="258" width="42" height="12" rx="2" fill="transparent" stroke="#bfc0c0" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="825.0" y="267" fill="#bfc0c0" fill-opacity="0.8" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RESULT</text>
+<text x="860.0" y="292" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Result</text>
+<text x="860.0" y="310" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">result/</text>
+<text x="860.0" y="324" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CurveFitResult</text>
+<text x="36" y="280" fill="#949eb2" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif">TRF is a Python loop over</text>
+<text x="36" y="298" fill="#949eb2" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif">JIT-compiled kernels. 64-bit</text>
+<text x="36" y="316" fill="#949eb2" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif">is mandatory. Stages live in</text>
+<text x="36" y="334" fill="#949eb2" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif">nlsq/core/ unless noted.</text>
+<line x1="40" y1="388" x2="920" y2="388" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+<text x="40" y="410" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="120" y="401" width="22" height="11" rx="3" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+<text x="150" y="409" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Entry point</text>
+<rect x="237" y="401" width="22" height="11" rx="3" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+<text x="267" y="409" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Module</text>
+<rect x="327" y="401" width="22" height="11" rx="3" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1"/>
+<text x="357" y="409" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Solver</text>
+<rect x="417" y="401" width="22" height="11" rx="3" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+<text x="447" y="409" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Support / output</text>
+<line x1="561" y1="406" x2="583" y2="406" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="591" y="409" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">Passive check</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

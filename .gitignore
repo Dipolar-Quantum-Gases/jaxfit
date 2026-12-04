@@ -1,8 +1,431 @@
-# Distribution / packaging
-build/
-dist/
-*.egg-info/
+# ============================================================================
+# NLSQ Package .gitignore
+# GPU-Accelerated Nonlinear Least Squares Curve Fitting
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Python Bytecode & Compiled Files
+# ----------------------------------------------------------------------------
 __pycache__/
-benchmark/results/*
-!benchmark/results/hold.txt
-CITATION.bib
+*.py[codz]
+*$py.class
+*.so
+*.dylib
+*.dll
+
+# ----------------------------------------------------------------------------
+# Distribution / Packaging
+# ----------------------------------------------------------------------------
+.Python
+/build/
+develop-eggs/
+/dist/
+downloads/
+eggs/
+.eggs/
+# Anchored: bare `lib/` also matches nlsq/**/lib/ and would hide a source package.
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.whl
+
+# ----------------------------------------------------------------------------
+# Installer & Package Managers
+# ----------------------------------------------------------------------------
+pip-log.txt
+pip-delete-this-directory.txt
+.pypirc
+
+# PyInstaller
+*.manifest
+*.spec
+
+# ----------------------------------------------------------------------------
+# Testing & Coverage
+# ----------------------------------------------------------------------------
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+coverage.json
+*.cover
+*.py,cover
+*.py.cover
+.hypothesis/
+.pytest_cache/
+cover/
+.benchmarks/
+test_report.html
+test_reports/
+test-results.xml
+.test-runs/
+bandit*re*.json
+pip_audit_report.json
+requirements-audit.txt
+coverage_baseline.txt
+
+# ----------------------------------------------------------------------------
+# Virtual Environments
+# ----------------------------------------------------------------------------
+.env
+.envrc
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.conda/
+conda-env/
+.uv-cache/
+
+# Never commit certificate or key material, or credential dumps.
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+*credentials.json
+*credentials.yaml
+*credentials.yml
+
+# ----------------------------------------------------------------------------
+# Dependency Management
+# ----------------------------------------------------------------------------
+# Pipenv
+Pipfile.lock
+
+# UV (uncomment if not tracking lock file)
+# uv.lock
+
+# Poetry
+# poetry.lock
+
+# PDM
+# pdm.lock
+.pdm-python
+.pdm-build/
+
+# Pixi
+.pixi/
+# pixi.lock
+
+# PEP 582
+__pypackages__/
+
+# ----------------------------------------------------------------------------
+# Jupyter Notebooks
+# ----------------------------------------------------------------------------
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# ----------------------------------------------------------------------------
+# Documentation
+# ----------------------------------------------------------------------------
+# Sphinx build artifacts
+docs/_build/
+docs/build/
+doc/build/
+.doctrees/
+*.doctree
+
+# Sphinx generated files
+docs/source/_autosummary/
+docs/source/_generated/
+docs/api/generated/
+
+# Documentation analysis (generated)
+docs/ast_analysis.json
+docs/coverage_report.json
+
+# MkDocs
+/site
+
+# superpowers/ is scratch EXCEPT the plans and specs, which are the durable
+# design record. `docs/superpowers/*` rather than `docs/superpowers/` is
+# required: git will not descend into an excluded directory, so a negation
+# inside one never fires.
+docs/superpowers/*
+!docs/superpowers/plans/
+!docs/superpowers/specs/
+
+# ----------------------------------------------------------------------------
+# NLSQ Specific
+# ----------------------------------------------------------------------------
+# Debug and profiling logs
+# (Generic *.log handles these, listed here for reference)
+# nlsq_debug_*.log
+# optimization.log
+# combined.log
+nlsq_profile_*.txt
+
+# Cache directories
+nlsq_cache/
+.nlsq_cache/
+nlsq_checkpoints/
+.optimization/
+
+# Checkpoint files
+checkpoints/
+checkpoints_*/
+test_checkpoints_fast_mode/
+
+# Streaming diagnostics
+streaming_diagnostics_example.json
+
+# Auto-generated version file (setuptools-scm)
+nlsq/_version.py
+
+# ----------------------------------------------------------------------------
+# Scientific Computing & Data
+# ----------------------------------------------------------------------------
+# Data files
+*.h5
+*.hdf5
+*.mat
+*.npy
+*.npz
+
+# Exception: test fixture files (required for CI)
+!tests/cli/fixtures/*.npz
+!tests/cli/fixtures/*.h5
+!tests/cli/fixtures/*.hdf5
+
+# Generated plots/images (from examples)
+curve_fit_result*.png
+radioactive_decay.png
+outputs/
+
+# Ignore all generated images (docs assets are re-included below):
+*.png
+*.jpg
+*.pdf
+
+# Documentation assets
+!docs/_static/*.png
+!docs/_static/*.jpg
+!docs/_static/*.ico
+!docs/_static/*.svg
+
+# ----------------------------------------------------------------------------
+# Benchmark Results
+# ----------------------------------------------------------------------------
+benchmark_results/
+benchmarks/results/
+# benchmarks/*.prof (Covered by generic *.prof)
+benchmarks/benchmark_results/
+benchmark_results.json
+.notebook_transforms.json
+
+# ----------------------------------------------------------------------------
+# Type Checkers & Linters
+# ----------------------------------------------------------------------------
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.pylint_cache/
+.quality-gate/
+
+# ----------------------------------------------------------------------------
+# IDEs & Editors
+# ----------------------------------------------------------------------------
+# PyCharm
+.idea/
+
+# VSCode
+.vscode/
+*.code-workspace
+pyrightconfig.json
+tempCodeRunnerFile.py
+
+# Spyder
+.spyderproject
+.spyproject
+
+# Rope
+.ropeproject
+
+# Vim
+*.swp
+*.swo
+
+# Emacs
+\#*\#
+.\#*
+
+# ----------------------------------------------------------------------------
+# AI-Powered Development Tools
+# ----------------------------------------------------------------------------
+.agent/
+.agents/
+.antigravitycli/
+.claude/
+.claude-flow/
+.claude-progress.md
+.claude-scratch
+.code/
+.codex/
+.cursor/
+.cursorignore
+.cursorindexingignore
+.firecrawl/
+.gemini/
+.remember/
+.serena/
+.specify/
+.ultra-think/
+.ultracode/
+.abstra/
+.impeccable/
+.reports/
+.windsurf/
+.clinerules/
+agent-os/
+# Anchored: bare `specs/` also matches docs/superpowers/specs/, which is tracked
+# alongside docs/superpowers/plans/ (see the Documentation section).
+/specs/
+three-brain-out/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+WARP.md
+GROK.md
+HERMES.md
+OPENROUTER.md
+codex.md
+/CONTEXT.md
+/PROGRESS.md
+.research-log.jsonl
+docs/.claude-progress.md
+
+# ----------------------------------------------------------------------------
+# Graphify (Knowledge Graph & Semantic Cache)
+# ----------------------------------------------------------------------------
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/graph.html
+!graphify-out/graph.json
+
+# ----------------------------------------------------------------------------
+# Operating System
+# ----------------------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+.directory
+
+# ----------------------------------------------------------------------------
+# Logs & Temporary Files
+# ----------------------------------------------------------------------------
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+*.orig
+*~
+tmp/
+_run_logs/
+
+# ----------------------------------------------------------------------------
+# Profiling
+# ----------------------------------------------------------------------------
+*.prof
+*.lprof
+.prof/
+profiling/
+
+# ----------------------------------------------------------------------------
+# Cython
+# ----------------------------------------------------------------------------
+cython_debug/
+# Uncomment if you have Cython-generated C files to ignore:
+# *.c
+# *.cpp
+
+# ----------------------------------------------------------------------------
+# Miscellaneous
+# ----------------------------------------------------------------------------
+# IPython
+profile_default/
+ipython_config.py
+
+# Jupyter
+.jupyter/
+
+# Environment variables
+.env.local
+.env.*.local
+
+# Translations
+*.mo
+*.pot
+
+# SageMath
+*.sage.py
+
+# Marimo
+marimo/_static/
+marimo/_lsp/
+__marimo__/
+
+# PyBuilder
+.pybuilder/
+target/
+
+# ----------------------------------------------------------------------------
+# Development Scripts & Artifacts
+# ----------------------------------------------------------------------------
+scripts/dev_cleanup/
+fix-imports/
+validators_refactoring.patch
+
+# subagent-driven-development scaffolding (briefs/reports/diffs) — never commit
+/sdd/
+
+# ----------------------------------------------------------------------------
+# Code Review & Analysis Artifacts (temporary)
+# ----------------------------------------------------------------------------
+commit_*_review.json
+commit_*_breaking_changes.json
+git_workflow_summary_*.md
+code_quality_fixes_summary.md
+
+# CLI demo output
+examples/scripts/10_cli-commands/output/
+# Template copies the `nlsq` CLI writes into the working directory (cli/main.py);
+# anchored so the tracked templates under nlsq/cli/templates/ are unaffected.
+/custom_model.py
+/workflow_config.yaml
+.scratch/
+node_modules/
+.worktrees/
+conda-bld/
+
+# repomix output
+repomix-output.xml
